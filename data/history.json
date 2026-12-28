@@ -1,12 +1,13 @@
 {
   "used_ids": [
+    "love_01",
     "money_01"
   ],
   "last_category_index": -1,
   "last_morning_index": -1,
-  "last_evening_index": -1,
-  "last_run_utc": "2026-12-28T08:34:14.332474+00:00",
-  "last_story_id": "money_01",
-  "last_category": "money",
-  "last_slot": "morning"
+  "last_evening_index": 0,
+  "last_run_utc": "2026-12-28T14:45:32.044104+00:00",
+  "last_story_id": "love_01",
+  "last_category": "love",
+  "last_slot": "evening"
 }
