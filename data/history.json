@@ -1,0 +1,12 @@
+{
+  "used_ids": [
+    "money_01"
+  ],
+  "last_category_index": -1,
+  "last_morning_index": -1,
+  "last_evening_index": -1,
+  "last_run_utc": "2026-12-28T08:34:14.332474+00:00",
+  "last_story_id": "money_01",
+  "last_category": "money",
+  "last_slot": "morning"
+}
