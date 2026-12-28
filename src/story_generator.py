@@ -1,4 +1,4 @@
-"""Story selection (offline curated library) & optional FREE Gemini AI story generator."""
+"""Story selection (offline curated library) & optional FREE Gemini AI viral story generator."""
 
 from __future__ import annotations
 
@@ -7,12 +7,18 @@ import os
 import random
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import List, Optional
 
 import requests
 
-from .config import CATEGORY_ORDER, HISTORY_PATH, STORIES_PATH, THEMES
+from .config import (
+    CATEGORY_ORDER,
+    EVENING_CATEGORIES,
+    HISTORY_PATH,
+    MORNING_CATEGORIES,
+    STORIES_PATH,
+    THEMES,
+)
 
 
 @dataclass
@@ -25,14 +31,19 @@ class Story:
     moral_kn: str
     caption_kn: str
 
-    def full_caption(self, handle: str = "") -> str:
+    def full_caption(self, handle: str = "", bio_link_cta: str = "") -> str:
         theme = THEMES[self.category]
         tags = " ".join(theme.hashtags)
         parts = [f"✨ {self.title_kn}", "", self.caption_kn]
         if self.moral_kn:
             parts.extend(["", f"💡 {self.moral_kn}"])
+        if theme.comment_prompt_kn:
+            parts.extend(["", f"👇 {theme.comment_prompt_kn}"])
+        cta_link = (bio_link_cta or os.getenv("BIO_LINK_CTA", "")).strip()
+        if cta_link:
+            parts.extend(["", cta_link])
         if handle:
-            parts.extend(["", f"👉 Follow {handle} for daily Kannada Reels!"])
+            parts.extend(["", f"➕ ಪ್ರತಿದಿನ ಹೊಸ ಕನ್ನಡ ರೀಲ್ಸ್‌ಗಾಗಿ {handle} Follow ಮಾಡಿ!"])
         parts.extend(["", tags])
         return "\n".join(parts)
 
@@ -43,7 +54,12 @@ def _load_history() -> dict:
             return json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             pass
-    return {"used_ids": [], "last_category_index": -1}
+    return {
+        "used_ids": [],
+        "last_category_index": -1,
+        "last_morning_index": -1,
+        "last_evening_index": -1,
+    }
 
 
 def _save_history(history: dict) -> None:
@@ -53,17 +69,31 @@ def _save_history(history: dict) -> None:
     )
 
 
-def resolve_category(requested: str, record_rotation: bool = False) -> str:
-    """Resolve 'rotate' into the next category in daily cycle."""
+def resolve_category(
+    requested: str,
+    slot: str = "any",
+    record_rotation: bool = False,
+) -> str:
+    """Resolve 'rotate' into the next category, respecting morning/evening peak slots."""
     req = (requested or "rotate").strip().lower()
     if req in THEMES:
         return req
+
+    slot_key = (slot or "any").strip().lower()
     history = _load_history()
-    next_idx = (history.get("last_category_index", -1) + 1) % len(CATEGORY_ORDER)
+
+    if slot_key == "morning":
+        pool, idx_key = MORNING_CATEGORIES, "last_morning_index"
+    elif slot_key == "evening":
+        pool, idx_key = EVENING_CATEGORIES, "last_evening_index"
+    else:
+        pool, idx_key = CATEGORY_ORDER, "last_category_index"
+
+    next_idx = (history.get(idx_key, -1) + 1) % len(pool)
     if record_rotation:
-        history["last_category_index"] = next_idx
+        history[idx_key] = next_idx
         _save_history(history)
-    return CATEGORY_ORDER[next_idx]
+    return pool[next_idx]
 
 
 def load_stories() -> List[Story]:
@@ -71,27 +101,29 @@ def load_stories() -> List[Story]:
     return [Story(**item) for item in raw]
 
 
-def generate_story_with_gemini(category: str, api_key: str, model: str = "gemini-2.5-flash") -> Optional[Story]:
-    """Optional: Generate a brand-new original Kannada story via Gemini's FREE tier API."""
+def generate_story_with_gemini(
+    category: str, api_key: str, model: str = "gemini-2.5-flash"
+) -> Optional[Story]:
+    """Optional: Generate a brand-new high-retention Kannada Reel script via Gemini FREE tier."""
     theme = THEMES[category]
-    prompt = f"""Write one original, heartfelt, engaging short Kannada story/lesson for a 25-35 second Instagram Reel.
+    prompt = f"""Write ONE original, viral, high-retention Kannada Instagram Reel script (target 22-28 seconds spoken).
 Category: {theme.label_en} ({theme.label_kn}).
-Rules:
-- Use natural, simple, emotional, grammatically correct Kannada script (ಕನ್ನಡ).
-- Strictly NO profanity, NO politics, NO copyright quotes.
+Viral rules:
+- Line 1 MUST be a curiosity or emotional hook that stops scrolling in 2 seconds.
+- Use simple, punchy, modern, grammatically correct Kannada script (ಕನ್ನಡ).
+- Strictly NO profanity, NO politics, NO get-rich-quick scams, NO guaranteed-return claims, NO copyright quotes.
 - Return ONLY valid JSON (no markdown fences) matching this exact schema:
 {{
-  "title_kn": "short catchy title in Kannada (max 5 words)",
-  "hook_en": "short 3-5 word English subtitle",
+  "title_kn": "scroll-stopping curiosity hook title in Kannada (max 5 words)",
+  "hook_en": "short 3-4 word English subtitle",
   "lines": [
-    "sentence 1 in Kannada (short & crisp, 8-14 words)",
-    "sentence 2 in Kannada",
-    "sentence 3 in Kannada",
-    "sentence 4 in Kannada",
-    "sentence 5 in Kannada"
+    "short punchy hook sentence in Kannada (6-11 words)",
+    "relatable conflict or secret insight in Kannada",
+    "twist or practical golden rule in Kannada",
+    "emotional punch / payoff line in Kannada"
   ],
-  "moral_kn": "one powerful takeaway line in Kannada",
-  "caption_kn": "engaging 1-2 sentence Instagram caption in Kannada with 1-2 emojis"
+  "moral_kn": "one unforgettable 1-line takeaway in Kannada",
+  "caption_kn": "short engaging Kannada caption encouraging Save/Share with 1-2 emojis"
 }}"""
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -102,7 +134,7 @@ Rules:
             json={
                 "contents": [{"parts": [{"text": prompt}]}],
                 "generationConfig": {
-                    "temperature": 0.9,
+                    "temperature": 0.92,
                     "responseMimeType": "application/json",
                 },
             },
@@ -110,7 +142,6 @@ Rules:
         )
         resp.raise_for_status()
         text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-        # Strip accidental markdown fences
         if text.startswith("```"):
             text = text.strip("`").lstrip("json").strip()
         data = json.loads(text)
@@ -120,7 +151,7 @@ Rules:
             category=category,
             title_kn=data["title_kn"].strip(),
             hook_en=data.get("hook_en", theme.label_en).strip(),
-            lines=[str(line).strip() for line in data["lines"] if str(line).strip()][:6],
+            lines=[str(line).strip() for line in data["lines"] if str(line).strip()][:5],
             moral_kn=data["moral_kn"].strip(),
             caption_kn=data["caption_kn"].strip(),
         )
@@ -131,11 +162,12 @@ Rules:
 
 def pick_story(
     category: str = "rotate",
+    slot: str = "any",
     use_ai: bool = False,
     record_history: bool = True,
 ) -> Story:
     """Pick the next Kannada story (Gemini free tier if enabled & key present, else curated library)."""
-    resolved = resolve_category(category, record_rotation=record_history)
+    resolved = resolve_category(category, slot=slot, record_rotation=record_history)
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
 
@@ -154,7 +186,6 @@ def pick_story(
     remaining = [s for s in all_stories if s.id not in used_ids]
 
     if not remaining:
-        # Cycle reset for this category only
         cat_ids = {s.id for s in all_stories}
         used_ids -= cat_ids
         remaining = all_stories
@@ -167,6 +198,7 @@ def pick_story(
         history["last_run_utc"] = datetime.now(timezone.utc).isoformat()
         history["last_story_id"] = chosen.id
         history["last_category"] = resolved
+        history["last_slot"] = slot
         _save_history(history)
 
     print(f"[story] Selected curated Kannada story: {chosen.id} | {chosen.title_kn}")

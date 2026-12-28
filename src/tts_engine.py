@@ -130,12 +130,12 @@ def build_voiceover_segments(
 
     specs: list[tuple[str, str, float, float, float]] = [
         # (kind, text_kn, pad_before, pad_after, fallback_dur)
-        ("title", story.title_kn, 0.35, 0.55, 2.8),
+        ("title", story.title_kn, 0.18, 0.30, 2.2),
     ]
     for line in story.lines:
-        specs.append(("body", line, 0.18, 0.48, 3.8))
-    specs.append(("moral", story.moral_kn, 0.25, 0.65, 4.0))
-    specs.append(("cta", "ಈ ಮಾತು ಇಷ್ಟವಾದರೆ ಲೈಕ್, ಶೇರ್ ಮತ್ತು ಫಾಲೋ ಮಾಡಿ.", 0.15, 0.90, 3.0))
+        specs.append(("body", line, 0.10, 0.28, 3.0))
+    specs.append(("moral", story.moral_kn, 0.14, 0.38, 3.0))
+    specs.append(("cta", "ಇಷ್ಟವಾದರೆ ಲೈಕ್, ಸೇವ್, ಶೇರ್ ಮತ್ತು ಫಾಲೋ ಮಾಡಿ.", 0.10, 0.55, 2.2))
 
     segments: List[TimedSegment] = []
     wav_paths: List[Path] = []
@@ -144,7 +144,7 @@ def build_voiceover_segments(
     for idx, (kind, text_kn, pad_b, pad_a, fb_dur) in enumerate(specs):
         raw_mp3 = work_dir / f"seg_{idx:02d}_{kind}.mp3"
         wav_path = work_dir / f"seg_{idx:02d}_{kind}.wav"
-        rate = "-8%" if kind in ("title", "moral") else "-5%"
+        rate = "+0%" if kind in ("title", "moral") else "+4%"
         mp3_ok = synthesize_line(text_kn, voice, raw_mp3, rate=rate)
         dur = _pad_and_normalize_wav(mp3_ok, wav_path, pad_b, pad_a, fb_dur)
         seg = TimedSegment(

@@ -25,16 +25,23 @@ from .video_renderer import KannadaReelRenderer
 
 def run_pipeline(
     category: str = "rotate",
+    slot: str = "any",
     voice: str = "auto",
     use_ai: bool = False,
     upload: bool = False,
     handle: str = "",
+    bio_link_cta: str = "",
     output_dir: Path = OUTPUT_DIR,
     fps: int = VIDEO_FPS,
     record_history: bool = True,
 ) -> dict:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    story = pick_story(category=category, use_ai=use_ai, record_history=record_history)
+    story = pick_story(
+        category=category,
+        slot=slot,
+        use_ai=use_ai,
+        record_history=record_history,
+    )
     theme = THEMES[story.category]
 
     run_dir = output_dir / f"{stamp}_{story.category}_{story.id}"
@@ -68,8 +75,8 @@ def run_pipeline(
         fps=fps,
     )
 
-    # 4. Save ready-to-paste caption & metadata
-    caption = story.full_caption(handle=handle)
+    # 4. Save ready-to-paste caption (with comment prompt + optional monetization bio link CTA)
+    caption = story.full_caption(handle=handle, bio_link_cta=bio_link_cta)
     caption_txt = run_dir / "caption.txt"
     caption_txt.write_text(caption, encoding="utf-8")
 
@@ -78,6 +85,7 @@ def run_pipeline(
 
     summary = {
         "story_id": story.id,
+        "slot": slot,
         "category": story.category,
         "category_kn": theme.label_kn,
         "title_kn": story.title_kn,
@@ -120,7 +128,13 @@ def main() -> None:
         "--category",
         default=os.getenv("DEFAULT_CATEGORY", "rotate"),
         choices=["rotate", *CATEGORY_ORDER],
-        help="Story category (default: rotate daily through inspire -> business -> love -> friends -> life)",
+        help="Story category (default: rotate across morning/evening high-retention pools)",
+    )
+    parser.add_argument(
+        "--slot",
+        default="any",
+        choices=["any", "morning", "evening"],
+        help="Time slot pool: morning (inspire/business/money/life) | evening (love/friends/family/selfrespect)",
     )
     parser.add_argument(
         "--voice",
@@ -143,6 +157,11 @@ def main() -> None:
         help="Optional Instagram @handle watermark shown on the Reel & caption",
     )
     parser.add_argument(
+        "--bio-link-cta",
+        default=os.getenv("BIO_LINK_CTA", ""),
+        help="Optional monetization CTA line appended to captions (affiliate/ebook/course/link in bio)",
+    )
+    parser.add_argument(
         "--output-dir",
         type=Path,
         default=OUTPUT_DIR,
@@ -163,10 +182,12 @@ def main() -> None:
 
     run_pipeline(
         category=args.category,
+        slot=args.slot,
         voice=args.voice,
         use_ai=args.use_ai,
         upload=args.upload,
         handle=args.handle,
+        bio_link_cta=args.bio_link_cta,
         output_dir=args.output_dir,
         fps=args.fps,
         record_history=not args.no_history,

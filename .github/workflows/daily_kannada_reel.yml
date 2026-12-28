@@ -1,13 +1,25 @@
 name: Daily Kannada Animated Reel
 
 on:
-  # Runs automatically EVERY DAY at 7:00 AM IST (01:30 UTC) — 100% FREE on GitHub Actions!
+  # 100% FREE — Posts 2x DAILY at peak India (IST) engagement windows!
+  # 02:00 UTC = 7:30 AM IST (Morning: inspire, business, money, life)
+  # 14:00 UTC = 7:30 PM IST (Evening: love, friends, family, selfrespect)
   schedule:
-    - cron: "30 1 * * *"
+    - cron: "0 2 * * *"
+    - cron: "0 14 * * *"
 
   # Also lets you trigger a Reel manually anytime from the Actions tab
   workflow_dispatch:
     inputs:
+      slot:
+        description: "Posting slot pool (used when category=rotate)"
+        required: false
+        default: "morning"
+        type: choice
+        options:
+          - morning
+          - evening
+          - any
       category:
         description: "Story category"
         required: false
@@ -17,9 +29,12 @@ on:
           - rotate
           - inspire
           - business
+          - money
+          - life
           - love
           - friends
-          - life
+          - family
+          - selfrespect
       use_ai:
         description: "Use FREE Gemini API for brand-new story (if GEMINI_API_KEY secret is set)"
         required: false
@@ -65,7 +80,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           INSTAGRAM_HANDLE: ${{ secrets.INSTAGRAM_HANDLE }}
+          BIO_LINK_CTA: ${{ secrets.BIO_LINK_CTA }}
           DEFAULT_CATEGORY: ${{ inputs.category || 'rotate' }}
+          INPUT_SLOT: ${{ inputs.slot }}
           KANNADA_VOICE: ${{ secrets.KANNADA_VOICE || 'auto' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           IG_API_MODE: ${{ secrets.IG_API_MODE || 'facebook_login' }}
@@ -75,7 +92,17 @@ jobs:
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
           CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
         run: |
-          ARGS="--category ${DEFAULT_CATEGORY}"
+          if [ -n "$INPUT_SLOT" ]; then
+            SLOT="$INPUT_SLOT"
+          else
+            UTC_HOUR=$(date -u +%H)
+            if [ "$UTC_HOUR" -lt 10 ]; then
+              SLOT="morning"
+            else
+              SLOT="evening"
+            fi
+          fi
+          ARGS="--category ${DEFAULT_CATEGORY} --slot ${SLOT}"
           if [ "${{ inputs.use_ai }}" != "false" ] && [ -n "$GEMINI_API_KEY" ]; then
             ARGS="$ARGS --use-ai"
           fi

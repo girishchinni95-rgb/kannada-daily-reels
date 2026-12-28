@@ -446,12 +446,13 @@ class KannadaReelRenderer:
         end_y = self._draw_centered_multiline(
             draw, cta_lines, self.font_cta_title, cx, y0 + 78, 16, (255, 255, 255, 255)
         )
-        sub_txt = "LIKE  •  SHARE  •  FOLLOW"
+        sub_txt = self.theme.cta_action
         sb = draw.textbbox((0, 0), sub_txt, font=self.font_cta_sub)
         sw = sb[2] - sb[0]
         pill_y0 = end_y + 38
+        pad_px = min(44, max(24, (card_w - 60 - sw) // 2))
         draw.rounded_rectangle(
-            [cx - sw // 2 - 44, pill_y0, cx + sw // 2 + 44, pill_y0 + 88],
+            [cx - sw // 2 - pad_px, pill_y0, cx + sw // 2 + pad_px, pill_y0 + 88],
             radius=44,
             fill=(*self.theme.accent, 245),
         )
@@ -560,6 +561,53 @@ class KannadaReelRenderer:
                 draw.ellipse([px - r * 2.2, py - r * 2.2, px + r * 2.2, py + r * 2.2], fill=(*p1, 30))
                 draw.ellipse([px - r, py - r, px + r, py + r], fill=(*acc, 195))
 
+        elif motif == "coins":
+            # Ascending glowing golden rings & upward wealth curve for Money / Side Hustle
+            pts = []
+            for i in range(9):
+                cx = 100 + i * 110
+                cy = int(1560 - (i * 42) - 24 * math.sin(t * 1.4 + i * 0.6))
+                pts.append((cx, cy))
+            draw.line(pts, fill=(*acc, 120), width=5)
+            for i in range(9):
+                ox = (110 + i * 118 + 24 * math.sin(t * 0.7 + i)) % W
+                oy = H - ((t * (32 + (i % 3) * 14) + i * 210) % (H + 180))
+                r = 22 + (i % 3) * 10
+                draw.ellipse([ox - r, oy - r, ox + r, oy + r], fill=(*p1, 34), outline=(*acc, 120), width=3)
+                draw.ellipse([ox - r // 2, oy - r // 2, ox + r // 2, oy + r // 2], outline=(*p2, 90), width=2)
+
+        elif motif == "halo":
+            # Warm glowing protective concentric halo arcs for Mother / Family
+            hx, hy = W // 2, 1380
+            for r, a in [(310, 14), (240, 22), (175, 36), (115, 58)]:
+                rr = int(r + 12 * math.sin(t * 1.2 + r * 0.01))
+                draw.ellipse([hx - rr, hy - rr, hx + rr, hy + rr], fill=(*p1, a))
+            for k in range(3):
+                rad = int(((t * 48 + k * 140) % 420) + 120)
+                alpha = int(max(0, 52 * (1.0 - rad / 540.0)))
+                draw.arc([hx - rad, hy - rad, hx + rad, hy + rad], start=190, end=350, fill=(*acc, alpha), width=4)
+            self._draw_heart(draw, hx, hy - 8, 44 + 4 * math.sin(t * 1.8), (*p2, 115))
+
+        elif motif == "crown":
+            # Rising luminous geometric peak / crown for Self-Respect & Attitude
+            cx, by = W // 2, 1480
+            # Soft radial aura FIRST so it never overwrites the crown in ImageDraw
+            for r, a in [(280, 16), (190, 26)]:
+                draw.ellipse([cx - r, by - 95 - r, cx + r, by - 95 + r], fill=(*p1, a))
+            pulse = 10 * math.sin(t * 1.6)
+            crown_pts = [
+                (cx - 210, by),
+                (cx - 170, by - 145 - pulse),
+                (cx - 80, by - 65),
+                (cx, by - 195 - pulse * 1.2),
+                (cx + 80, by - 65),
+                (cx + 170, by - 145 - pulse),
+                (cx + 210, by),
+            ]
+            draw.polygon(crown_pts, fill=(*p1, 52), outline=(*acc, 190), width=5)
+            for px, py in [crown_pts[1], crown_pts[3], crown_pts[5]]:
+                draw.ellipse([px - 10, py - 10, px + 10, py + 10], fill=(*acc, 240))
+
         else:  # "lantern"
             lx = W // 2 + int(22 * math.sin(t * 0.7))
             ly = 1435 + int(10 * math.cos(t * 1.1))
@@ -663,8 +711,8 @@ class KannadaReelRenderer:
         seg = self.segments[idx]
         local_t = t - seg.start
         rem_t = seg.end - t
-        in_dur = 0.42
-        out_dur = 0.30
+        in_dur = 0.30
+        out_dur = 0.22
 
         if local_t < in_dur:
             e = _ease_out_cubic(local_t / in_dur)
