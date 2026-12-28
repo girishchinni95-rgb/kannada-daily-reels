@@ -1,0 +1,102 @@
+name: Daily Kannada Animated Reel
+
+on:
+  # Runs automatically EVERY DAY at 7:00 AM IST (01:30 UTC) — 100% FREE on GitHub Actions!
+  schedule:
+    - cron: "30 1 * * *"
+
+  # Also lets you trigger a Reel manually anytime from the Actions tab
+  workflow_dispatch:
+    inputs:
+      category:
+        description: "Story category"
+        required: false
+        default: "rotate"
+        type: choice
+        options:
+          - rotate
+          - inspire
+          - business
+          - love
+          - friends
+          - life
+      use_ai:
+        description: "Use FREE Gemini API for brand-new story (if GEMINI_API_KEY secret is set)"
+        required: false
+        default: true
+        type: boolean
+      upload:
+        description: "Publish directly to Instagram (requires IG_USER_ID & IG_ACCESS_TOKEN secrets)"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  generate-and-share:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install system deps (FFmpeg, Noto Kannada fonts, HarfBuzz/raqm)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm-dev libharfbuzz-dev libfribidi-dev
+          fc-cache -f -v >/dev/null
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Generate Animated Kannada Reel (& upload to Instagram if configured)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          INSTAGRAM_HANDLE: ${{ secrets.INSTAGRAM_HANDLE }}
+          DEFAULT_CATEGORY: ${{ inputs.category || 'rotate' }}
+          KANNADA_VOICE: ${{ secrets.KANNADA_VOICE || 'auto' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IG_API_MODE: ${{ secrets.IG_API_MODE || 'facebook_login' }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          VIDEO_HOST: ${{ secrets.VIDEO_HOST || 'github_release' }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
+        run: |
+          ARGS="--category ${DEFAULT_CATEGORY}"
+          if [ "${{ inputs.use_ai }}" != "false" ] && [ -n "$GEMINI_API_KEY" ]; then
+            ARGS="$ARGS --use-ai"
+          fi
+          if [ "${{ inputs.upload }}" != "false" ] && [ -n "$IG_USER_ID" ] && [ -n "$IG_ACCESS_TOKEN" ]; then
+            ARGS="$ARGS --upload"
+          fi
+          python -m src.main $ARGS
+
+      - name: Upload generated Reel as downloadable workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-kannada-reel-${{ github.run_number }}
+          path: output/
+          retention-days: 14
+
+      - name: Save story history so stories don't repeat
+        run: |
+          if [ -n "$(git status --porcelain data/history.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/history.json
+            git commit -m "chore: record used Kannada story [skip ci]"
+            git push
+          fi

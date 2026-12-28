@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.py[cod]
+*.egg-info/
+output/
+tmp/
+.DS_Store
+*.mp4
+*.mp3
+*.wav
+*.png
+!docs/*.png
