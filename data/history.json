@@ -1,15 +1,16 @@
 {
   "used_ids": [
+    "business_01",
     "friends_01",
     "inspire_01",
     "love_01",
     "money_01"
   ],
   "last_category_index": -1,
-  "last_morning_index": 0,
+  "last_morning_index": 1,
   "last_evening_index": 1,
-  "last_run_utc": "2026-12-29T14:40:46.128462+00:00",
-  "last_story_id": "friends_01",
-  "last_category": "friends",
-  "last_slot": "evening"
+  "last_run_utc": "2026-12-30T02:44:20.492374+00:00",
+  "last_story_id": "business_01",
+  "last_category": "business",
+  "last_slot": "morning"
 }
