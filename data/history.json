@@ -6,13 +6,14 @@
     "inspire_01",
     "love_01",
     "money_01",
-    "money_02"
+    "money_02",
+    "selfrespect_01"
   ],
   "last_category_index": -1,
   "last_morning_index": 2,
-  "last_evening_index": 2,
-  "last_run_utc": "2026-12-31T02:44:03.666227+00:00",
-  "last_story_id": "money_02",
-  "last_category": "money",
-  "last_slot": "morning"
+  "last_evening_index": 3,
+  "last_run_utc": "2026-12-31T14:44:01.157171+00:00",
+  "last_story_id": "selfrespect_01",
+  "last_category": "selfrespect",
+  "last_slot": "evening"
 }
