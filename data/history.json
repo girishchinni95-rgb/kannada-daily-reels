@@ -5,13 +5,14 @@
     "friends_01",
     "inspire_01",
     "love_01",
-    "money_01"
+    "money_01",
+    "money_02"
   ],
   "last_category_index": -1,
-  "last_morning_index": 1,
+  "last_morning_index": 2,
   "last_evening_index": 2,
-  "last_run_utc": "2026-12-30T14:43:04.670528+00:00",
-  "last_story_id": "family_01",
-  "last_category": "family",
-  "last_slot": "evening"
+  "last_run_utc": "2026-12-31T02:44:03.666227+00:00",
+  "last_story_id": "money_02",
+  "last_category": "money",
+  "last_slot": "morning"
 }
